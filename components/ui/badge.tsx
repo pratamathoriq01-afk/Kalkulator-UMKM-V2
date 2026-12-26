@@ -3,22 +3,22 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-stone-400 focus:ring-offset-2 select-none",
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:ring-offset-2 select-none",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-[#4A3427] text-white shadow-xs",
+          "border-transparent bg-slate-900 text-white shadow-2xs",
         secondary:
-          "border-[#D4C8B5] bg-[#F0E6D2] text-[#2C1E16]",
+          "border-indigo-200/80 bg-indigo-50 text-indigo-700",
         destructive:
-          "border-rose-200 bg-rose-50 text-rose-700",
+          "border-rose-200/80 bg-rose-50 text-rose-700",
         success:
-          "border-emerald-200 bg-emerald-50 text-emerald-700",
+          "border-emerald-200/80 bg-emerald-50 text-emerald-700",
         warning:
-          "border-amber-200 bg-amber-50 text-amber-800",
+          "border-amber-200/80 bg-amber-50 text-amber-700",
         outline:
-          "border-stone-200 text-stone-700 bg-white",
+          "border-slate-200 text-slate-600 bg-white",
       },
     },
     defaultVariants: {

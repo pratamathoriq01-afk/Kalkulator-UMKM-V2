@@ -4,9 +4,12 @@ import { cookies } from 'next/headers';
 import type { Metadata } from 'next';
 import type { Product } from '@/lib/types';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
-  title: 'Kalkulator Keuangan UMKM Pintar – Standar SAK EMKM',
-  description: 'Kalkulator HPP Murni, Pricing Toko Offline, Reverse-Margin Online, Proteksi Promo Boncos, dan Juragan AI Advisor. Standar SAK EMKM untuk UMKM kuliner Indonesia.',
+  title: 'MarginLab — Kalkulator Keuangan & HPP UMKM (SAK EMKM)',
+  description:
+    'Platform kalkulasi HPP Murni, Pricing Toko Offline, Reverse-Margin Online, Proteksi Promo, dan AI Financial Advisor berstandar SAK EMKM untuk bisnis F&B Indonesia.',
 };
 
 export default async function Home() {
@@ -25,4 +28,3 @@ export default async function Home() {
 
   return <KalkulatorClient initialProducts={initialProducts} />;
 }
-

@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
 import { formatIDR, calculateHPP, calculateOfflinePrice, calculateOnlinePrice, calculatePromoSim } from '@/lib/math';
 import type { Product } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, TrendingUp, Wallet, Package, Lightbulb, Download, ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  Sparkles, TrendingUp, Wallet, Package, Lightbulb, Printer,
+  CheckCircle2, AlertTriangle, BarChart3
+} from 'lucide-react';
 
 interface TabSummarizeProps {
   prod: Product;
@@ -19,163 +21,254 @@ export default function TabSummarize({ prod, onOpenAI }: TabSummarizeProps) {
   const onlineData = calculateOnlinePrice(offlineData.effectiveOfflinePrice, prod);
   const promoData = calculatePromoSim(hppData.hppMurni, onlineData.effectiveOnlinePrice, offlineData.effectiveOfflinePrice, prod);
 
-  const orderQty = prod.simOrderQty || 10;
+  const orderQty = Math.max(1, prod.simOrderQty || 1);
   const totalProjRevenue = offlineData.effectiveOfflinePrice * orderQty;
 
-  // Margin percentages for channel chart
-  const offlineMarginPct = Math.min(100, Math.max(0, Math.round(offlineData.marginRatio)));
-  const onlineMarginPct = Math.min(100, Math.max(0, Math.round(((onlineData.effectiveOnlinePrice - hppData.hppMurni) / (onlineData.effectiveOnlinePrice || 1)) * 100)));
-  const promoMarginPct = Math.min(100, Math.max(0, Math.round((promoData.netProfit / (promoData.customerPays || 1)) * 100)));
+  // Accurate net margin percentages per channel
+  const offlineMarginPct = Math.round(offlineData.marginRatio * 10) / 10;
+  // Online margin uses simulatedPayout (after platform commission & fixed fee)
+  const onlineNetProfitPerUnit = onlineData.simulatedPayout - hppData.hppMurni;
+  const onlineMarginPct =
+    onlineData.effectiveOnlinePrice > 0
+      ? Math.round((onlineNetProfitPerUnit / onlineData.effectiveOnlinePrice) * 1000) / 10
+      : 0;
+  // Promo margin retains negative sign when boncos
+  const promoMarginPct =
+    promoData.customerPays > 0
+      ? Math.round((promoData.netProfit / promoData.customerPays) * 1000) / 10
+      : 0;
+
+  const hasErrors = hppData.validationErrors.length > 0;
+
+  const chartBars = [
+    {
+      label: 'Toko Offline',
+      pct: offlineMarginPct,
+      barColor: 'bg-slate-900',
+      textColor: 'text-slate-900',
+      sub: `${formatIDR(offlineData.netOfflineMargin)}/porsi`,
+    },
+    {
+      label: 'Aplikasi Online',
+      pct: onlineMarginPct,
+      barColor: 'bg-indigo-600',
+      textColor: 'text-indigo-700',
+      sub: `${formatIDR(onlineNetProfitPerUnit)}/porsi`,
+    },
+    {
+      label: 'Promo Online',
+      pct: promoMarginPct,
+      barColor: promoData.isBoncos ? 'bg-rose-600' : 'bg-emerald-600',
+      textColor: promoData.isBoncos ? 'text-rose-700' : 'text-emerald-700',
+      sub: `${formatIDR(promoData.netProfit)} (${promoData.orderQty} porsi)`,
+    },
+  ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 max-w-5xl mx-auto pb-12">
-      {/* Module Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#e0e3e5] pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="secondary" className="bg-[#e1e0ff] text-[#07006c] font-bold text-[10px] uppercase">
-              Modul 5: Summary & Dashboard
-            </Badge>
-            <span className="text-xs text-[#45464d] font-medium">• Lumina Finance SME Engine</span>
-          </div>
-          <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#191c1e]">
-            Summary & Dashboard Final
-          </h2>
-          <p className="font-body-md text-xs text-[#45464d] mt-1">
-            Ringkasan akhir kesehatan finansial produk dan analisis profitabilitas per saluran penjualan.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={onOpenAI}
-            className="bg-[#131b2e] hover:bg-[#2d3133] text-white rounded-lg text-xs font-semibold px-4 py-2 flex items-center gap-2"
-          >
-            <Sparkles className="h-4 w-4 text-[#e1e0ff]" />
-            <span>AI Advisor</span>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-5 animate-in fade-in duration-300 pb-6">
 
-      {/* KPI 3 Cards Grid (Exact Stitch b7da Screen) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* KPI 1 */}
-        <Card className="bg-white border-[#e0e3e5] rounded-xl p-5 flex flex-col justify-between space-y-2">
-          <div className="flex justify-between items-start">
-            <span className="font-label-sm text-[11px] font-bold text-[#45464d] uppercase tracking-wider">Projected Revenue ({orderQty} Porsi)</span>
-            <TrendingUp className="h-4 w-4 text-[#4648d4]" />
+      {/* ── Module Header ── */}
+      <Card className="bg-white border-slate-200/80 rounded-2xl">
+        <CardHeader className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="uppercase tracking-wider text-[10px]">
+                Modul 05 · Ringkasan Eksekutif
+              </Badge>
+              <span className="text-xs text-slate-500 font-medium">MarginLab Financial Report</span>
+            </div>
+            <CardTitle className="text-xl font-bold text-slate-900 flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <BarChart3 className="h-4 w-4 text-indigo-300" />
+              </div>
+              <span>Ringkasan &amp; Dashboard Profitabilitas</span>
+            </CardTitle>
+            <p className="text-xs text-slate-500 font-medium">
+              Evaluasi kesehatan margin per saluran penjualan untuk produk <strong className="text-slate-800">{prod.name}</strong>.
+            </p>
           </div>
-          <div className="font-heading text-2xl font-bold text-[#191c1e] font-mono">
+
+          <div className="flex items-center gap-2 shrink-0 no-print">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.print()}
+              className="h-9 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3.5 cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+              <span>Cetak / PDF</span>
+            </Button>
+            <Button
+              type="button"
+              onClick={onOpenAI}
+              className="h-9 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold px-4 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5 mr-1.5 text-indigo-300" />
+              <span>AI Advisor</span>
+            </Button>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* ── KPI 3 Cards Grid ── */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-white border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-2.5">
+          <div className="flex justify-between items-start">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              Proyeksi Omzet ({orderQty} Porsi)
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <TrendingUp className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-slate-900 font-mono">
             {formatIDR(totalProjRevenue)}
           </div>
-          <div className="text-[11px] font-semibold text-[#006e1c] flex items-center gap-1">
-            <span>+ Baseline Toko Offline</span>
+          <div className="text-[11px] font-semibold text-emerald-600">
+            Baseline Toko Offline
           </div>
         </Card>
 
-        {/* KPI 2 */}
-        <Card className="bg-white border-[#e0e3e5] rounded-xl p-5 flex flex-col justify-between space-y-2">
+        <Card className="bg-white border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-2.5">
           <div className="flex justify-between items-start">
-            <span className="font-label-sm text-[11px] font-bold text-[#45464d] uppercase tracking-wider">Avg Profit Margin (Offline)</span>
-            <Wallet className="h-4 w-4 text-[#4648d4]" />
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              Gross Margin (Offline)
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Wallet className="h-3.5 w-3.5" />
+            </div>
           </div>
-          <div className="font-heading text-2xl font-bold text-[#191c1e]">
+          <div className="text-2xl font-bold text-slate-900 font-mono">
             {offlineData.marginRatio.toFixed(1)}%
           </div>
-          <div className="text-[11px] font-medium text-[#45464d]">
-            Food Cost Nyata: {offlineData.foodCostRatio.toFixed(1)}% (Target Margin: {prod.targetMarginPercent ?? 60}%)
+          <div className="text-[11px] font-medium text-slate-500">
+            Food Cost: <span className="font-mono font-semibold text-slate-700">{offlineData.foodCostRatio.toFixed(1)}%</span> · Target {prod.targetMarginPercent ?? 60}%
           </div>
         </Card>
 
-        {/* KPI 3 */}
-        <Card className="bg-white border-[#e0e3e5] rounded-xl p-5 flex flex-col justify-between space-y-2">
+        <Card className="bg-white border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-2.5">
           <div className="flex justify-between items-start">
-            <span className="font-label-sm text-[11px] font-bold text-[#45464d] uppercase tracking-wider">Total HPP Murni / Porsi</span>
-            <Package className="h-4 w-4 text-[#4648d4]" />
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              Total HPP Murni / Porsi
+            </span>
+            <div className="h-7 w-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Package className="h-3.5 w-3.5" />
+            </div>
           </div>
-          <div className="font-heading text-2xl font-bold text-[#191c1e] font-mono">
+          <div className="text-2xl font-bold text-slate-900 font-mono">
             {formatIDR(hppData.hppMurni)}
           </div>
-          <div className="text-[11px] font-medium text-[#45464d]">
+          <div className="text-[11px] font-medium text-slate-500">
             3 Pilar Manufaktur SAK EMKM
           </div>
         </Card>
       </div>
 
-      {/* Grid: Bar Chart + AI Advisor Insights */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* ── Bar Chart + AI Advisor Insights ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Main Chart Area (2 Cols) */}
-        <Card className="lg:col-span-2 bg-white border-[#e0e3e5] rounded-xl p-5 flex flex-col justify-between">
+        <Card className="lg:col-span-2 bg-white border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-heading text-sm font-bold text-[#191c1e]">Profit Margin by Channel</h3>
-            <Badge variant="outline" className="text-[10px] text-[#45464d] border-[#e0e3e5]">Comparison</Badge>
+            <div>
+              <h3 className="font-heading text-sm font-bold text-slate-900">Net Profit Margin per Kanal</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">Sudah memperhitungkan komisi, biaya tetap, dan diskon promo</p>
+            </div>
+            <Badge variant="outline" className="text-[10px]">Perbandingan</Badge>
           </div>
 
-          <div className="min-h-[220px] w-full bg-[#f7f9fb] flex items-end justify-around p-6 rounded-lg border border-[#e0e3e5] relative">
-            {/* Offline Bar */}
-            <div className="w-20 bg-[#131b2e] rounded-t-md relative group flex flex-col justify-end items-center" style={{ height: `${Math.max(25, offlineMarginPct)}%` }}>
-              <span className="font-mono text-xs font-bold text-white mb-2">{offlineMarginPct}%</span>
-              <span className="absolute -bottom-7 w-full text-center text-xs font-bold text-[#45464d]">Offline</span>
+          {/* Fixed-height proportional bar chart with subtle horizontal gridlines */}
+          <div className="relative h-[240px] w-full bg-slate-50/70 rounded-xl border border-slate-200/70 px-6 pt-8 pb-4 flex flex-col justify-end">
+            {/* Horizontal gridlines */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-8 bottom-12 flex flex-col justify-between">
+              {[100, 75, 50, 25, 0].map(tick => (
+                <div key={tick} className="flex items-center gap-2">
+                  <span className="text-[9px] font-mono text-slate-400 w-7 text-right">{tick}%</span>
+                  <div className="flex-1 border-t border-dashed border-slate-200" />
+                </div>
+              ))}
             </div>
 
-            {/* Online Bar */}
-            <div className="w-20 bg-[#4648d4] rounded-t-md relative group flex flex-col justify-end items-center" style={{ height: `${Math.max(20, onlineMarginPct)}%` }}>
-              <span className="font-mono text-xs font-bold text-white mb-2">{onlineMarginPct}%</span>
-              <span className="absolute -bottom-7 w-full text-center text-xs font-bold text-[#45464d]">Online App</span>
+            {/* Bars */}
+            <div className="relative z-10 flex items-end justify-around h-[156px] pl-8 pr-2">
+              {chartBars.map(bar => {
+                const clampedHeight = Math.min(100, Math.max(8, Math.abs(bar.pct)));
+                const isNegative = bar.pct < 0;
+                return (
+                  <div key={bar.label} className="flex flex-col items-center h-full justify-end w-24">
+                    <span className={`font-mono text-xs font-bold mb-1.5 ${bar.textColor}`}>
+                      {isNegative ? '' : ''}{bar.pct.toFixed(1)}%
+                    </span>
+                    <div
+                      className={`w-14 sm:w-16 rounded-t-lg transition-all duration-500 shadow-xs ${bar.barColor} ${
+                        isNegative ? 'opacity-90 ring-2 ring-rose-300' : ''
+                      }`}
+                      style={{ height: `${clampedHeight}%` }}
+                      title={`${bar.label}: ${bar.pct.toFixed(1)}%`}
+                    />
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Promo Bar */}
-            <div className={`w-20 rounded-t-md relative group flex flex-col justify-end items-center ${promoData.isBoncos ? 'bg-[#ba1a1a]' : 'bg-[#006e1c]'}`} style={{ height: `${Math.max(15, Math.abs(promoMarginPct))}%` }}>
-              <span className="font-mono text-xs font-bold text-white mb-2">{promoMarginPct}%</span>
-              <span className="absolute -bottom-7 w-full text-center text-xs font-bold text-[#45464d]">Promo</span>
+            {/* X-axis Labels */}
+            <div className="relative z-10 flex items-start justify-around pl-8 pr-2 pt-2.5 border-t border-slate-200">
+              {chartBars.map(bar => (
+                <div key={bar.label} className="w-24 text-center">
+                  <span className="text-[11px] font-bold text-slate-700 block">{bar.label}</span>
+                  <span className="text-[9px] font-mono text-slate-400 block truncate">{bar.sub}</span>
+                </div>
+              ))}
             </div>
           </div>
         </Card>
 
-        {/* AI Advisor Insights Sidebar (1 Col) */}
-        <Card className="bg-white border-[#e0e3e5] rounded-xl p-5 flex flex-col">
-          <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#f2f4f6]">
-            <Lightbulb className="h-4 w-4 text-[#4648d4]" />
-            <h3 className="font-heading text-sm font-bold text-[#191c1e]">AI Advisor Insights</h3>
+        {/* AI Insights Sidebar (1 Col) */}
+        <Card className="bg-white border-slate-200/80 rounded-2xl p-5 flex flex-col">
+          <div className="flex items-center gap-2 mb-4 pb-2.5 border-b border-slate-100">
+            <Lightbulb className="h-4 w-4 text-indigo-600" />
+            <h3 className="font-heading text-sm font-bold text-slate-900">Ringkasan Insight</h3>
           </div>
 
           <div className="space-y-3 flex-1 text-xs">
-            <div className="p-3 bg-[#f7f9fb] rounded-lg border border-[#e0e3e5] space-y-1">
-              <strong className="text-[#191c1e] font-bold block">Pricing Alert</strong>
-              <p className="text-[#45464d] leading-relaxed">
+            <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/70 space-y-1">
+              <strong className="text-slate-900 font-bold block">Status Promo</strong>
+              <p className="text-slate-600 leading-relaxed">
                 {promoData.isBoncos
-                  ? `Skenario promo online berisiko RUGI PROMO. Laba bersih minus ${formatIDR(Math.abs(promoData.netProfit))}.`
-                  : `Margin promo online tercapai (${promoMarginPct}%). Laba bersih aman.`}
+                  ? `Skenario promo berisiko rugi ${formatIDR(Math.abs(promoData.netProfit))}. Naikkan ke Harga Kampanye ${formatIDR(promoData.recommendedCampaignPrice)}.`
+                  : `Margin promo terjaga (${promoMarginPct.toFixed(1)}%) dengan laba bersih ${formatIDR(promoData.netProfit)}.`}
               </p>
             </div>
 
-            <div className="p-3 bg-[#f7f9fb] rounded-lg border border-[#e0e3e5] space-y-1">
-              <strong className="text-[#191c1e] font-bold block">Optimization Opportunity</strong>
-              <p className="text-[#45464d] leading-relaxed">
-                Penjualan offline memberikan margin kotor {offlineData.marginRatio.toFixed(1)}%. Pertahankan volume order toko fisik sebagai fondasi cash flow.
+            <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/70 space-y-1">
+              <strong className="text-slate-900 font-bold block">Kesehatan Kanal Toko</strong>
+              <p className="text-slate-600 leading-relaxed">
+                Penjualan offline menghasilkan margin kotor {offlineData.marginRatio.toFixed(1)}% ({formatIDR(offlineData.netOfflineMargin)}/porsi).
               </p>
             </div>
 
-            <div className="p-3 bg-[#f7f9fb] rounded-lg border border-[#e0e3e5] space-y-1">
-              <strong className="text-[#191c1e] font-bold block">HPP Structure</strong>
-              <p className="text-[#45464d] leading-relaxed">
-                Proporsi Bahan Utama mengambil {hppData.mainPct.toFixed(1)}% dari total HPP Murni {formatIDR(hppData.hppMurni)}.
+            <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/70 space-y-1">
+              <strong className="text-slate-900 font-bold block">Struktur HPP</strong>
+              <p className="text-slate-600 leading-relaxed">
+                Bahan Baku Utama mengambil {hppData.mainPct.toFixed(1)}% dari total HPP Murni {formatIDR(hppData.hppMurni)}.
               </p>
             </div>
           </div>
 
           <Button
+            type="button"
+            variant="outline"
             onClick={onOpenAI}
-            className="mt-4 w-full bg-[#f2f4f6] hover:bg-[#e6e8ea] text-[#191c1e] border border-[#e0e3e5] rounded-lg text-xs font-semibold py-2"
+            className="mt-4 w-full h-9 bg-slate-50 hover:bg-slate-100 text-slate-900 border-slate-200 rounded-xl text-xs font-semibold cursor-pointer no-print"
           >
             Konsultasi AI Lengkap
           </Button>
         </Card>
       </div>
 
-      {/* Full Width HPP Breakdown Table */}
-      <Card className="bg-white border-[#e0e3e5] rounded-xl overflow-hidden">
-        <CardHeader className="p-4 bg-[#f2f4f6] border-b border-[#e0e3e5]">
-          <CardTitle className="font-heading text-sm font-bold text-[#191c1e]">
+      {/* ── Full Width HPP Breakdown Table ── */}
+      <Card className="bg-white border-slate-200/80 rounded-2xl overflow-hidden">
+        <CardHeader className="px-5 py-4 bg-slate-50/80 border-b border-slate-200/80">
+          <CardTitle className="text-sm font-bold text-slate-900">
             Rincian Komponen HPP Murni (SAK EMKM)
           </CardTitle>
         </CardHeader>
@@ -183,45 +276,57 @@ export default function TabSummarize({ prod, onOpenAI }: TabSummarizeProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#e0e3e5] bg-[#f7f9fb] text-[#45464d] font-bold uppercase text-[10px]">
+                <tr className="border-b border-slate-200/80 bg-white text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                   <th className="p-3.5">Komponen Biaya</th>
-                  <th className="p-3.5 text-right">Nilai (Rp)</th>
-                  <th className="p-3.5 text-right">% dari Total HPP</th>
-                  <th className="p-3.5 text-center">Status SAK EMKM</th>
+                  <th className="p-3.5 text-right">Nilai / Porsi</th>
+                  <th className="p-3.5 text-right">Proporsi HPP</th>
+                  <th className="p-3.5 text-center">Pilar</th>
                 </tr>
               </thead>
-              <tbody className="font-mono text-[#191c1e]">
-                <tr className="border-b border-[#f2f4f6] hover:bg-[#f7f9fb] transition-colors">
-                  <td className="p-3.5 font-sans font-medium">Bahan Baku Utama (Direct Materials)</td>
+              <tbody className="font-mono text-slate-900">
+                <tr className="border-b border-slate-100 hover:bg-slate-50/60 transition-colors">
+                  <td className="p-3.5 font-sans font-medium text-slate-800">Bahan Baku Utama (Direct Materials)</td>
                   <td className="p-3.5 text-right font-bold">{formatIDR(hppData.totalMainMaterials)}</td>
-                  <td className="p-3.5 text-right font-bold">{hppData.mainPct.toFixed(1)}%</td>
-                  <td className="p-3.5 text-center font-sans">
-                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#131b2e]" title="Bahan Utama" />
+                  <td className="p-3.5 text-right font-semibold">{hppData.mainPct.toFixed(1)}%</td>
+                  <td className="p-3.5 text-center">
+                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-slate-900" title="Bahan Utama" />
                   </td>
                 </tr>
-                <tr className="border-b border-[#f2f4f6] hover:bg-[#f7f9fb] transition-colors">
-                  <td className="p-3.5 font-sans font-medium">Overhead / Utilitas Produksi (BOP)</td>
+                <tr className="border-b border-slate-100 hover:bg-slate-50/60 transition-colors">
+                  <td className="p-3.5 font-sans font-medium text-slate-800">Overhead / Utilitas Produksi (BOP Variabel)</td>
                   <td className="p-3.5 text-right font-bold">{formatIDR(hppData.totalBopMaterials)}</td>
-                  <td className="p-3.5 text-right font-bold">{hppData.bopPct.toFixed(1)}%</td>
-                  <td className="p-3.5 text-center font-sans">
-                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#4648d4]" title="BOP Variabel" />
+                  <td className="p-3.5 text-right font-semibold">{hppData.bopPct.toFixed(1)}%</td>
+                  <td className="p-3.5 text-center">
+                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600" title="BOP Variabel" />
                   </td>
                 </tr>
-                <tr className="border-b border-[#f2f4f6] hover:bg-[#f7f9fb] transition-colors">
-                  <td className="p-3.5 font-sans font-medium">Kemasan Produksi (Packaging)</td>
+                <tr className="border-b border-slate-100 hover:bg-slate-50/60 transition-colors">
+                  <td className="p-3.5 font-sans font-medium text-slate-800">Kemasan Produksi (Packaging)</td>
                   <td className="p-3.5 text-right font-bold">{formatIDR(hppData.totalPackagings)}</td>
-                  <td className="p-3.5 text-right font-bold">{hppData.packPct.toFixed(1)}%</td>
-                  <td className="p-3.5 text-center font-sans">
-                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#dec29a]" title="Packaging" />
+                  <td className="p-3.5 text-right font-semibold">{hppData.packPct.toFixed(1)}%</td>
+                  <td className="p-3.5 text-center">
+                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500" title="Packaging" />
                   </td>
                 </tr>
               </tbody>
-              <tfoot className="bg-[#f2f4f6] border-t border-[#e0e3e5] font-bold font-sans">
+              <tfoot className="bg-slate-50/80 border-t border-slate-200/80 font-bold font-sans">
                 <tr>
-                  <td className="p-3.5">Total HPP Murni per Porsi</td>
-                  <td className="p-3.5 text-right font-mono text-sm font-extrabold text-[#131b2e]">{formatIDR(hppData.hppMurni)}</td>
-                  <td className="p-3.5 text-right font-mono text-sm font-extrabold text-[#131b2e]">100%</td>
-                  <td className="p-3.5 text-center text-[#006e1c] font-bold text-[11px]">VALID (0% Risiko)</td>
+                  <td className="p-3.5 text-slate-900">Total HPP Murni per Porsi</td>
+                  <td className="p-3.5 text-right font-mono text-sm font-bold text-slate-900">{formatIDR(hppData.hppMurni)}</td>
+                  <td className="p-3.5 text-right font-mono text-sm font-bold text-slate-900">100.0%</td>
+                  <td className="p-3.5 text-center">
+                    {hasErrors ? (
+                      <span className="inline-flex items-center gap-1 text-rose-600 font-bold text-[11px]">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        Periksa Input
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-emerald-600 font-bold text-[11px]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Valid SAK EMKM
+                      </span>
+                    )}
+                  </td>
                 </tr>
               </tfoot>
             </table>

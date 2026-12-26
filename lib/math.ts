@@ -276,7 +276,7 @@ export function calculatePromoSim(hppMurni: number, onlinePrice: number, offline
   const recommendedCampaignPrice = Math.ceil((recommendedCampaignSubtotal / orderQty) / 500) * 500;
 
   const saranKenaikanHarga = isBoncos
-    ? `🚨 PERINGATAN: Harga online saat ini menyebabkan kerugian! Naikkan ke Harga Kampanye ${formatIDR(recommendedCampaignPrice)}/porsi agar tidak boncos.`
+    ? `Peringatan: Harga online saat ini menyebabkan kerugian. Naikkan ke Harga Kampanye ${formatIDR(recommendedCampaignPrice)}/porsi agar promo tetap aman.`
     : 'Harga jual sudah aman dan menguntungkan.';
 
   return {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 interface FlexibleInputProps {
   value: number;
@@ -36,55 +36,54 @@ export default function FlexibleInput({
   max,
 }: FlexibleInputProps) {
   const [isFocused, setIsFocused] = useState(false);
-  const [localVal, setLocalVal] = useState(() => formatIDRValue(value));
+  const [draftVal, setDraftVal] = useState('');
 
-  useEffect(() => {
-    if (!isFocused) {
-      setLocalVal(value === 0 || value === undefined || value === null ? '' : formatIDRValue(value));
-    }
-  }, [value, isFocused]);
+  const displayVal = isFocused ? draftVal : formatIDRValue(value);
+
+  const handleFocus = () => {
+    setDraftVal(formatIDRValue(value));
+    setIsFocused(true);
+  };
 
   const handleBlur = () => {
     setIsFocused(false);
-    if (!localVal) {
+    if (!draftVal) {
       onChange(min ?? 0);
-      setLocalVal('');
       return;
     }
     const cleanDigits = allowDecimal
-      ? localVal.replace(/[^0-9,/.]/g, '').replace(/,/g, '.')
-      : localVal.replace(/\D/g, '');
+      ? draftVal.replace(/[^0-9,.]/g, '').replace(/,/g, '.')
+      : draftVal.replace(/\D/g, '');
     let parsed = parseFloat(cleanDigits) || 0;
     if (min !== undefined) parsed = Math.max(min, parsed);
     if (max !== undefined) parsed = Math.min(max, parsed);
     onChange(parsed);
-    setLocalVal(parsed === 0 ? '' : formatIDRValue(parsed));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputStr = e.target.value;
 
     if (!inputStr) {
-      setLocalVal('');
+      setDraftVal('');
       onChange(0);
       return;
     }
 
     if (allowDecimal && (inputStr.includes(',') || inputStr.includes('.'))) {
-      const cleanDecimal = inputStr.replace(/[^0-9,/.]/g, '').replace(/\./g, ',');
-      setLocalVal(cleanDecimal);
+      const cleanDecimal = inputStr.replace(/[^0-9,.]/g, '').replace(/\./g, ',');
+      setDraftVal(cleanDecimal);
       const parsed = parseFloat(cleanDecimal.replace(/,/g, '.')) || 0;
       onChange(parsed);
     } else {
       const digitsOnly = inputStr.replace(/\D/g, '');
       if (!digitsOnly) {
-        setLocalVal('');
+        setDraftVal('');
         onChange(0);
         return;
       }
       const numVal = parseInt(digitsOnly, 10);
       const formatted = new Intl.NumberFormat('id-ID').format(numVal);
-      setLocalVal(formatted);
+      setDraftVal(formatted);
       onChange(numVal);
     }
   };
@@ -92,24 +91,24 @@ export default function FlexibleInput({
   return (
     <div className="relative w-full">
       {prefix && (
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#45464d] pointer-events-none z-10 select-none">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none z-10 select-none">
           {prefix}
         </span>
       )}
       <input
         type="text"
         inputMode={allowDecimal ? 'decimal' : 'numeric'}
-        value={localVal}
+        value={displayVal}
         onChange={handleChange}
-        onFocus={() => setIsFocused(true)}
+        onFocus={handleFocus}
         onBlur={handleBlur}
         placeholder={placeholder || '0'}
-        className={`w-full bg-white border border-[#e0e3e5] rounded-xl text-xs font-bold text-[#191c1e] focus:outline-none focus:border-[#4648d4] focus:ring-1 focus:ring-[#4648d4]/20 py-2.5 font-mono transition-colors ${
+        className={`w-full bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 py-2.5 font-mono transition-all ${
           prefix ? 'pl-8' : 'pl-3'
         } ${suffix ? 'pr-8' : 'pr-3'} ${className}`}
       />
       {suffix && (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#45464d] pointer-events-none select-none">
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none select-none">
           {suffix}
         </span>
       )}

@@ -12,6 +12,19 @@ function getOrCreateSession(cookieStore: Awaited<ReturnType<typeof cookies>>): s
   return session;
 }
 
+function isValidProductPayload(body: unknown): body is Product {
+  if (!body || typeof body !== 'object') return false;
+  const p = body as Record<string, unknown>;
+  return (
+    typeof p.name === 'string' &&
+    p.name.trim().length > 0 &&
+    p.name.length <= 200 &&
+    Array.isArray(p.mainMaterials) &&
+    Array.isArray(p.bopMaterials) &&
+    Array.isArray(p.packagings)
+  );
+}
+
 export async function GET() {
   try {
     await initDB();
@@ -20,7 +33,6 @@ export async function GET() {
 
     let products = await getProductsBySession(session);
 
-    // If no products exist, seed with defaults
     if (products.length === 0) {
       for (const preset of DEFAULT_PRESETS) {
         await createProduct(session, preset);
@@ -31,7 +43,7 @@ export async function GET() {
     const response = NextResponse.json({ products });
     response.cookies.set('umkm_session', session, {
       httpOnly: true,
-      maxAge: 60 * 60 * 24 * 365, // 1 year
+      maxAge: 60 * 60 * 24 * 365,
       sameSite: 'lax',
       path: '/',
     });
@@ -47,9 +59,13 @@ export async function POST(req: Request) {
     await initDB();
     const cookieStore = await cookies();
     const session = getOrCreateSession(cookieStore);
-    const product: Product = await req.json();
+    const body: unknown = await req.json();
 
-    const dbId = await createProduct(session, product);
+    if (!isValidProductPayload(body)) {
+      return NextResponse.json({ error: 'Format data produk tidak valid' }, { status: 400 });
+    }
+
+    const dbId = await createProduct(session, body);
     const response = NextResponse.json({ dbId }, { status: 201 });
     response.cookies.set('umkm_session', session, {
       httpOnly: true,

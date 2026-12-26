@@ -4,7 +4,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { BookOpen, Box, Store, Smartphone, Tag, FileText, CheckCircle2, ArrowRight, Lightbulb, AlertTriangle, ShieldCheck } from 'lucide-react';
+import {
+  BookOpen, Box, Store, Smartphone, Tag, BarChart3,
+  CheckCircle2, ArrowRight, Lightbulb
+} from 'lucide-react';
 import { useState } from 'react';
 
 interface GuideModalProps {
@@ -20,104 +23,108 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
       step: 1,
       title: 'Modul 1: Hitung HPP Murni per Porsi',
       icon: Box,
-      badge: 'Langkah Awal (Wajib)',
-      desc: 'Masukkan modal bersih 0% risiko yang terdiri dari 3 pilar SAK EMKM.',
+      badge: 'Langkah Awal',
+      desc: 'Masukkan modal produksi riil yang terdiri dari 3 pilar akuntansi SAK EMKM.',
       details: [
         {
           title: '1. Bahan Baku Utama (Direct Materials)',
-          text: 'Isi nama bahan, total harga beli, dan berapa porsi yang dihasilkan. Contoh: Ayam 1 kg harga Rp 40.000 untuk 5 porsi → modal bahan = Rp 8.000/porsi.'
+          text: 'Isi nama bahan, total harga beli, dan jumlah porsi yang dihasilkan. Contoh: Ayam 1 kg Rp 40.000 untuk 8 porsi = Rp 5.000/porsi.',
         },
         {
-          title: '2. BOP Variabel / Utilitas (Gas, Listrik, Air)',
-          text: 'Isi kapasitas total beli, harga, dan pemakaian per resep. Contoh: Gas LPG Rp 21.000 (3 kg/3000 gr), sekali masak pakai 300 gr untuk 5 porsi → modal gas = Rp 420/porsi.'
+          title: '2. BOP Variabel (Mode Simpel atau Detail)',
+          text: 'Pilih Mode Simpel untuk input langsung estimasi biaya per resep, atau Mode Detail untuk menghitung presisi dari (Pemakaian ÷ Kapasitas Beli) × Harga Beli.',
         },
         {
           title: '3. Kemasan (Packaging)',
-          text: 'Isi harga beli pack dan jumlah isi. Contoh: Lunch Box Rp 50.000 isi 50 pcs → modal kemasan = Rp 1.000/porsi.'
-        }
+          text: 'Isi harga beli per pack dan jumlah isi per pack. Contoh: Box Makanan Rp 65.000 isi 100 pcs = Rp 650/porsi.',
+        },
       ],
-      tip: '💡 HPP Murni adalah modal riil kamu per porsi tanpa memasukkan keuntungan.'
+      tip: 'HPP Murni adalah modal dasar per porsi sebelum margin keuntungan dan biaya platform.',
     },
     {
       step: 2,
       title: 'Modul 2: Harga Jual Toko (Offline)',
       icon: Store,
-      badge: 'Penjualan Toko / Dine-In',
-      desc: 'Tentukan harga jual di kedai/outlet fisik berdasarkan standar Food Cost FnB.',
+      badge: 'Dine-In / Takeaway',
+      desc: 'Tentukan harga jual toko fisik menggunakan metode Target Gross Margin.',
       details: [
         {
-          title: 'Metode Target Food Cost (Direkomendasikan 35%)',
-          text: 'Jika HPP Murni kamu Rp 10.000/porsi dan target Food Cost 35%, maka Harga Jual Toko = Rp 10.000 ÷ 35% = Rp 28.600 (dibulatkan sistem ke atas Rp 28.600 / Rp 29.000).'
+          title: 'Formula Target Gross Margin',
+          text: 'Sistem menghitung otomatis: Harga Jual = HPP ÷ (1 − Target Margin%). Contoh: HPP Rp 10.000 dengan target margin 60% menghasilkan rekomendasi Rp 25.000 (Food Cost 40%).',
         },
         {
-          title: 'Metode Target Gross Margin (65%)',
-          text: 'Menghitung dari porsi omset yang menjadi margin kotor kamu.'
+          title: 'Preset Cepat & Penyesuaian Manual',
+          text: 'Pilih preset 40%–70% atau geser slider margin. Kamu tetap bisa memasukkan harga jual manual jika ingin menyesuaikan harga psikologis pasar.',
         },
         {
-          title: 'Metode Markup Traditional (Misal 100%)',
-          text: 'Menambah persentase keuntungan langsung di atas HPP.'
-        }
+          title: 'Indikator Kesehatan Margin F&B',
+          text: 'Zona Sehat (>= 50%), Cukup (30%–49%), dan Kritis (< 30%). Tersedia pula simulasi promo toko dan kalkulasi Harga Coret.',
+        },
       ],
-      tip: '💡 Standar industri kuliner sehat adalah Target Food Cost di kisaran 30% - 35%.'
+      tip: 'Standar bisnis kuliner yang sehat umumnya menjaga Gross Margin di kisaran 55%–65% (Food Cost 35%–45%).',
     },
     {
       step: 3,
-      title: 'Modul 3: Harga Aplikasi Online (Reverse Margin)',
+      title: 'Modul 3: Harga Aplikasi Online (Reverse-Margin)',
       icon: Smartphone,
       badge: 'GoFood / GrabFood / ShopeeFood',
-      desc: 'Cegah rugi akibat komisi platform dengan rumus Reverse Margin Akuntansi.',
+      desc: 'Cegah kebocoran profit akibat komisi platform dengan formula akuntansi Reverse-Margin.',
       details: [
         {
-          title: '⚠️ Kenapa Rumus "Harga Toko × 1.20" Salah & Bikin Boncos?',
-          text: 'Komisi aplikasi (misal 20%) dipotong dari Harga Online (Harga Kotor), bukan dari harga offline. Jika harga toko Rp 20.000 dinaikkan 20% jadi Rp 24.000, komisi memotong Rp 4.800 → Uang cair bersih hanya Rp 19.200 (Rugi Rp 800!).'
+          title: 'Mengapa Markup Sederhana "Harga Toko × 1,20" Merugikan?',
+          text: 'Komisi aplikasi (misal 20%) dipotong dari Harga Online (kotor), bukan dari harga offline. Jika Rp 20.000 dinaikkan 20% menjadi Rp 24.000, komisi Rp 4.800 membuat uang cair hanya Rp 19.200 (selisih rugi Rp 800).',
         },
         {
-          title: '✅ Rumus Reverse Margin Yang Benar',
-          text: 'Sistem otomatis memakai rumus: (Harga Toko + Biaya Layanan) ÷ (1 - Komisi App). Jika toko Rp 20.000 dan komisi 20%, harga online = Rp 25.000. Komisi 20% dipotong Rp 5.000 → Uang cair pas Rp 20.000 (0% Rugi!).'
-        }
+          title: 'Formula Reverse-Margin Otomatis',
+          text: 'Sistem memakai rumus: (Harga Toko + Biaya Tetap) ÷ (1 − Komisi%). Uang bersih yang cair ke rekening dijaga tetap setara dengan penjualan di toko.',
+        },
       ],
-      tip: '🛡️ Jika kamu mengedit harga online di bawah rekomendasi, sistem akan menampilkan Peringatan Anti-Boncos!'
+      tip: 'Jika mengaktifkan Override Manual di bawah harga rekomendasi, sistem akan memunculkan peringatan batas aman.',
     },
     {
       step: 4,
-      title: 'Modul 4: Analisis Efek Promo & Diskon',
+      title: 'Modul 4: Simulasi Promo & Proteksi Rugi',
       icon: Tag,
-      badge: 'Simulasi Promo App',
-      desc: 'Uji apakah diskon promo toko atau promo aplikasi membuat kamu untung atau rugi.',
+      badge: 'Anti-Boncos Engine',
+      desc: 'Uji skenario diskon toko dan promo aplikasi sebelum kampanye dijalankan.',
       details: [
         {
-          title: '1. Simulasi Diskon Toko Offline',
-          text: 'Uji diskon persen atau nominal dan lihat langsung "Harga Coret" yang aman dipasang.'
+          title: '1. Promo Aplikasi Online (Dual Struk)',
+          text: 'Simulasikan jumlah porsi, minimal belanja, persentase diskon, cap maksimal, serta kebijakan potong komisi (sebelum atau setelah diskon).',
         },
         {
-          title: '2. Simulasi Struk Promo Online App',
-          text: 'Simulasikan kuantitas pesanan (misal 2 porsi) + diskon promo (misal 20%). Sistem menampilkan rincian struk: Total Dibayar Konsumen, Potongan Komisi App, Biaya Layanan, dan Net Payout Masuk Rekening.'
-        }
+          title: '2. Rekomendasi Harga Kampanye (Auto-Markup)',
+          text: 'Jika promo berisiko rugi, sistem menghitung Harga Kampanye minimum yang perlu dipasang agar uang cair tetap aman.',
+        },
+        {
+          title: '3. Promo Toko Fisik & Harga Coret',
+          text: 'Hitung dampak diskon persen/nominal di toko fisik sekaligus rekomendasi Harga Coret di papan menu.',
+        },
       ],
-      tip: '🟢 Jika Laba Bersih Promo bernilai positif (+), promo kamu aman untuk dijalankan.'
+      tip: 'Pastikan indikator Laba Bersih Promo bernilai positif sebelum menyetujui kampanye diskon di aplikasi.',
     },
     {
       step: 5,
-      title: 'Modul 5: Ringkasan & AI Insights',
-      icon: FileText,
-      badge: 'Dashboard Eksekutif',
-      desc: 'Dapatkan rangkuman lengkap 5 modul & rekomendasi otomatis dari Juragan AI Advisor.',
+      title: 'Modul 5: Ringkasan Eksekutif & AI Advisor',
+      icon: BarChart3,
+      badge: 'Dashboard & Laporan',
+      desc: 'Tinjau kesehatan finansial menyeluruh, perbandingan margin antar kanal, dan cetak laporan.',
       details: [
         {
-          title: '1. KPI Dashboard',
-          text: 'Melihat Proyeksi Pendapatan, Rata-rata Profit Margin, dan Total HPP dalam satu tampilan.'
+          title: '1. Dashboard KPI & Grafik Kanal',
+          text: 'Bandingkan langsung margin bersih Offline, Online App (setelah komisi), dan Promo dalam satu tampilan visual.',
         },
         {
-          title: '2. Profit Margin by Channel',
-          text: 'Membandingkan keuntungan di kanal Offline vs Online vs Promo melalui grafik visual.'
+          title: '2. Cetak / Simpan PDF Laporan',
+          text: 'Gunakan tombol Cetak Laporan di Modul Ringkasan untuk mendokumentasikan analisis HPP per resep.',
         },
         {
-          title: '3. Juragan AI Advisor',
-          text: 'Klik tombol AI Advisor di pojok kanan atas untuk berkonsultasi strategi harga, efisiensi bahan baku, dan rekomendasi bisnis.'
-        }
+          title: '3. AI Financial Advisor & Backup JSON',
+          text: 'Klik AI Advisor di header untuk konsultasi strategi harga, atau buka menu kiri untuk Export/Import backup data JSON.',
+        },
       ],
-      tip: '🚀 Gunakan tombol "Resep Baru" di header untuk menambah menu resep kuliner lainnya!'
-    }
+      tip: 'Gunakan tombol Resep Baru di pojok kanan atas untuk mengelola seluruh menu produk bisnismu.',
+    },
   ];
 
   const current = steps.find(s => s.step === activeStep) || steps[0];
@@ -125,38 +132,41 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl bg-white border-[#e0e3e5] p-0 overflow-hidden rounded-2xl shadow-xl">
-        <DialogHeader className="p-6 bg-[#131b2e] text-white space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-[#e1e0ff]" />
-              <DialogTitle className="font-heading text-xl font-bold text-white">
-                Panduan Penggunaan Kalkulator UMKM Pintar
+      <DialogContent className="max-w-3xl bg-white border-slate-200/80 p-0 overflow-hidden rounded-2xl shadow-2xl">
+        <DialogHeader className="p-6 bg-gradient-to-r from-[#0B1120] via-[#0F172A] to-[#1E293B] text-white space-y-2 border-b border-white/10">
+          <div className="flex items-center justify-between pr-8">
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center">
+                <BookOpen className="h-4 w-4 text-indigo-300" />
+              </div>
+              <DialogTitle className="font-heading text-lg sm:text-xl font-bold text-white">
+                Panduan Penggunaan MarginLab
               </DialogTitle>
             </div>
-            <Badge variant="secondary" className="bg-[#e1e0ff] text-[#07006c] font-bold text-[10px]">
+            <Badge className="bg-indigo-500/20 text-indigo-200 border-indigo-400/30 font-semibold text-[10px]">
               Standar SAK EMKM
             </Badge>
           </div>
-          <DialogDescription className="text-xs text-[#bec6e0] font-medium">
-            Pelajari alur kalkulasi sekuensial (Modul 1 → 5) agar bisnis kuliner kamu anti-boncos & untung maksimal.
+          <DialogDescription className="text-xs text-slate-300 font-medium pl-10.5">
+            Ikuti alur kalkulasi sekuensial (Modul 1 → 5) untuk menyusun struktur harga yang akurat dan aman.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto custom-scrollbar">
           {/* Step Selector Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-[#e0e3e5] pb-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-3 scrollbar-none border-b border-slate-200/80">
             {steps.map(s => {
               const Icon = s.icon;
               const isActive = s.step === activeStep;
               return (
                 <button
                   key={s.step}
+                  type="button"
                   onClick={() => setActiveStep(s.step)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-[#131b2e] text-white shadow-xs'
-                      : 'bg-[#f7f9fb] text-[#45464d] border border-[#e0e3e5] hover:bg-[#e0e3e5]'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -168,69 +178,69 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
 
           {/* Active Step Content */}
           <div className="space-y-4 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-[#e1e0ff] text-[#07006c] flex items-center justify-center font-bold">
-                  <StepIcon className="h-4 w-4 text-[#4648d4]" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center">
+                  <StepIcon className="h-4 w-4 text-indigo-600" />
                 </div>
                 <div>
-                  <h3 className="font-heading text-base font-bold text-[#191c1e]">{current.title}</h3>
-                  <p className="text-xs text-[#45464d]">{current.desc}</p>
+                  <h3 className="font-heading text-base font-bold text-slate-900">{current.title}</h3>
+                  <p className="text-xs text-slate-500">{current.desc}</p>
                 </div>
               </div>
-              <Badge variant="outline" className="text-[10px] text-[#45464d] border-[#e0e3e5] font-semibold">
+              <Badge variant="outline" className="text-[10px] text-slate-600 border-slate-200 font-semibold">
                 {current.badge}
               </Badge>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {current.details.map((d, idx) => (
-                <Card key={idx} className="bg-[#f7f9fb] border-[#e0e3e5] shadow-none">
+                <Card key={idx} className="bg-slate-50/70 border-slate-200/70 shadow-none rounded-xl">
                   <CardContent className="p-4 space-y-1 text-xs">
-                    <h4 className="font-bold text-[#191c1e] text-xs flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#4648d4] shrink-0" />
+                    <h4 className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                       <span>{d.title}</span>
                     </h4>
-                    <p className="text-[#45464d] leading-relaxed pl-5">{d.text}</p>
+                    <p className="text-slate-600 leading-relaxed pl-5">{d.text}</p>
                   </CardContent>
                 </Card>
               ))}
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#e1e0ff]/60 border border-[#c0c1ff] text-xs font-semibold text-[#07006c] flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-[#4648d4] shrink-0" />
+            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/70 text-xs font-medium text-indigo-900 flex items-start gap-2.5">
+              <Lightbulb className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
               <span>{current.tip}</span>
             </div>
           </div>
 
-          {/* Navigation Controls */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#e0e3e5]">
+          {/* Footer Navigation Controls */}
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200/80">
             <Button
               variant="outline"
               disabled={activeStep === 1}
               onClick={() => setActiveStep(prev => Math.max(1, prev - 1))}
-              className="text-xs font-semibold rounded-lg border-[#e0e3e5]"
+              className="h-9 text-xs font-semibold rounded-xl border-slate-200 cursor-pointer"
             >
               Sebelumnya
             </Button>
-            <span className="text-xs text-[#45464d] font-bold">
-              Modul {activeStep} dari 5
+            <span className="text-xs text-slate-500 font-semibold font-mono">
+              {activeStep} / 5
             </span>
             {activeStep < 5 ? (
               <Button
                 onClick={() => setActiveStep(prev => Math.min(5, prev + 1))}
-                className="bg-[#131b2e] hover:bg-[#2d3133] text-white text-xs font-semibold rounded-lg"
+                className="h-9 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl cursor-pointer"
               >
                 <span>Lanjut Modul {activeStep + 1}</span>
-                <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
               </Button>
             ) : (
               <Button
                 onClick={onClose}
-                className="bg-[#4648d4] hover:bg-[#6063ee] text-white text-xs font-semibold rounded-lg"
+                className="h-9 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl cursor-pointer"
               >
-                <span>Mulai Pakai Kalkulator</span>
-                <CheckCircle2 className="h-3.5 w-3.5 ml-1" />
+                <span>Mulai Menggunakan</span>
+                <CheckCircle2 className="h-3.5 w-3.5 ml-1.5" />
               </Button>
             )}
           </div>

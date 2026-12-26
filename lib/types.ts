@@ -152,6 +152,25 @@ export interface AIAnalysisResult {
   actionItems: string[];
 }
 
+export interface AIChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  source?: string;
+}
+
+export interface AIHealthScore {
+  total: number;
+  label: 'Prima' | 'Sehat' | 'Perlu Evaluasi' | 'Berisiko';
+  colorClass: string;
+  strokeColor: string;
+  breakdown: {
+    hppStructure: number;
+    offlineMargin: number;
+    onlineSafety: number;
+    promoSafety: number;
+  };
+}
+
 export interface ProductRow {
   id: number;
   user_session: string;

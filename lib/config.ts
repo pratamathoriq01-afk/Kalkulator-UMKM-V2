@@ -6,9 +6,9 @@ export const UNITS = [
 ] as const;
 
 export const MARGIN_STATUS: Record<string, MarginStatus> = {
-  HEALTHY:  { min: 30, label: 'Sehat',     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', icon: '🟢' },
-  MODERATE: { min: 15, label: 'Pas-pasan', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',     icon: '🟡' },
-  CRITICAL: { min: 0,  label: 'Kritis',    badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',        icon: '🔴' },
+  HEALTHY:  { min: 50, label: 'Sehat',  badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/80', icon: 'healthy' },
+  MODERATE: { min: 30, label: 'Cukup',  badgeClass: 'bg-amber-50 text-amber-700 border-amber-200/80',     icon: 'moderate' },
+  CRITICAL: { min: 0,  label: 'Kritis', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/80',        icon: 'critical' },
 };
 
 export const DEFAULT_PRESETS: Product[] = [

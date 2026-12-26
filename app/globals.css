@@ -1,87 +1,125 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
-  --background: #f7f9fb;
-  --foreground: #191c1e;
-  --card: #ffffff;
-  --card-foreground: #191c1e;
-  --popover: #ffffff;
-  --popover-foreground: #191c1e;
-  --primary: #131b2e;
-  --primary-foreground: #ffffff;
-  --secondary: #e1e0ff;
-  --secondary-foreground: #07006c;
-  --muted: #f2f4f6;
-  --muted-foreground: #45464d;
-  --accent: #6063ee;
-  --accent-foreground: #ffffff;
-  --destructive: #ba1a1a;
-  --destructive-foreground: #ffffff;
-  --border: #e0e3e5;
-  --input: #e0e3e5;
-  --ring: #4648d4;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #0F172A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF2FF;
+  --secondary-foreground: #3730A3;
+  --muted: #F1F5F9;
+  --muted-foreground: #475569;
+  --accent: #4F46E5;
+  --accent-foreground: #FFFFFF;
+  --destructive: #E11D48;
+  --destructive-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #4F46E5;
   --radius: 0.75rem;
 }
 
-body {
-  font-family: 'Inter', sans-serif !important;
-  background-color: #f7f9fb !important;
-  color: #191c1e !important;
-  margin: 0;
-  padding: 0;
-  min-height: 100vh;
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+
+  /* Remove native number input spinners */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
 }
 
-h1, h2, h3, h4, .font-heading {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  letter-spacing: -0.015em;
-  color: #191c1e;
-  font-weight: 700;
-}
-
-.font-mono, .data-mono {
-  font-family: 'JetBrains Mono', monospace !important;
+.font-heading {
+  font-family: var(--font-heading);
   letter-spacing: -0.02em;
 }
 
-/* Custom Sleek Scrollbar */
+.font-mono,
+.data-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* Sleek Enterprise Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f7f9fb;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c6c6cd;
-  border-radius: 99px;
+  background: #CBD5E1;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4648d4;
+  background: #94A3B8;
 }
 
-/* Input Styles matching Stitch */
-input[type="text"], input[type="number"], select {
-  font-family: 'Inter', sans-serif;
-  color: #191c1e;
-  font-weight: 600;
-  background-color: #ffffff;
-  border-color: #e0e3e5;
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
 }
-input[type="text"]:focus, input[type="number"]:focus, select:focus {
-  border-color: #4648d4 !important;
-  box-shadow: 0 0 0 2px rgba(70, 72, 212, 0.2) !important;
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.7);
 }
 
-/* Remove spin buttons */
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
-input[type="number"] {
-  -moz-appearance: textfield;
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Clean Print Styles for Summarize Report */
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
 }
