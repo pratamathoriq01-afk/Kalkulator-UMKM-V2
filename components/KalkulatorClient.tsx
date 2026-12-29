@@ -32,17 +32,105 @@ const TABS: { id: TabId; num: string; icon: typeof Box; label: string }[] = [
   { id: 'summarize', num: '05', icon: BarChart3, label: 'Ringkasan' },
 ];
 
+const DEMO_LOCAL_STORAGE_KEY = 'marginlab_demo_recipes_v1';
+
+const DEMO_FICTIONAL_PRESETS: Product[] = [
+  {
+    id: 101,
+    name: 'Ayam Geprek Sambal Matah (Demo)',
+    mainMaterials: [
+      { id: 1, name: 'Ayam Fillet & Tepung Crispy (1,2kg)', totalPrice: 56000, portions: 10, unit: 'porsi' },
+      { id: 2, name: 'Beras Pulen & Sambal Matah Segar', totalPrice: 22500, portions: 10, unit: 'porsi' },
+    ],
+    bopMaterials: [
+      { id: 1, name: 'Minyak Goreng', totalPrice: 38000, capacity: 2000, capUnit: 'ml', usage: 420, usageUnit: 'ml', portions: 10 },
+      { id: 2, name: 'Gas LPG 3kg & Listrik', totalPrice: 22000, capacity: 3000, capUnit: 'gram', usage: 300, usageUnit: 'gram', portions: 10 },
+    ],
+    packagings: [
+      { id: 1, name: 'Paper Lunch Box Food Grade', totalPrice: 75000, itemsPerPack: 100, unit: 'pcs' },
+      { id: 2, name: 'Sendok & Cup Sambal', totalPrice: 15000, itemsPerPack: 50, unit: 'pcs' },
+    ],
+    targetMarginPercent: 58,
+    customOfflinePrice: null,
+    onlineManualOverrideEnabled: false,
+    commissionPercent: 20,
+    fixedFee: 1000,
+    customOnlinePrice: null,
+    simOrderQty: 3,
+    promoEnabled: true,
+    promoMinOrder: 50000,
+    promoPercent: 20,
+    promoMaxDiscount: 15000,
+    commissionDeductionMode: 'before_discount',
+  },
+  {
+    id: 102,
+    name: 'Kopi Susu Gula Aren 250ml (Demo)',
+    mainMaterials: [
+      { id: 1, name: 'Espresso Blend & Fresh Milk', totalPrice: 39000, portions: 10, unit: 'porsi' },
+      { id: 2, name: 'Sirup Gula Aren Organik & Es', totalPrice: 9500, portions: 10, unit: 'porsi' },
+    ],
+    bopMaterials: [
+      { id: 1, name: 'Listrik Mesin Espresso & Air', totalPrice: 35000, capacity: 100, capUnit: 'porsi', usage: 10, usageUnit: 'porsi', portions: 10 },
+    ],
+    packagings: [
+      { id: 1, name: 'Cup PET 14oz + Lid + Sedotan', totalPrice: 47500, itemsPerPack: 50, unit: 'pcs' },
+    ],
+    targetMarginPercent: 65,
+    customOfflinePrice: null,
+    onlineManualOverrideEnabled: false,
+    commissionPercent: 20,
+    fixedFee: 1000,
+    customOnlinePrice: null,
+    simOrderQty: 4,
+    promoEnabled: true,
+    promoMinOrder: 40000,
+    promoPercent: 15,
+    promoMaxDiscount: 12000,
+    commissionDeductionMode: 'before_discount',
+  },
+  {
+    id: 103,
+    name: 'Rice Bowl Beef Teriyaki (Demo)',
+    mainMaterials: [
+      { id: 1, name: 'Shortplate Beef Slice & Saus', totalPrice: 84000, portions: 8, unit: 'porsi' },
+      { id: 2, name: 'Beras Jepang & Telur Omega', totalPrice: 22400, portions: 8, unit: 'porsi' },
+    ],
+    bopMaterials: [
+      { id: 1, name: 'Gas LPG & Minyak Wijen', totalPrice: 24000, capacity: 3000, capUnit: 'gram', usage: 400, usageUnit: 'gram', portions: 8 },
+    ],
+    packagings: [
+      { id: 1, name: 'Paper Bowl 650ml + Tutup', totalPrice: 55000, itemsPerPack: 50, unit: 'pcs' },
+    ],
+    targetMarginPercent: 54,
+    customOfflinePrice: null,
+    onlineManualOverrideEnabled: false,
+    commissionPercent: 20,
+    fixedFee: 1000,
+    customOnlinePrice: null,
+    simOrderQty: 2,
+    promoEnabled: true,
+    promoMinOrder: 50000,
+    promoPercent: 20,
+    promoMaxDiscount: 15000,
+    commissionDeductionMode: 'before_discount',
+  },
+];
+
 interface KalkulatorClientProps {
   initialProducts: Product[];
+  isDemoMode?: boolean;
 }
 
-export default function KalkulatorClient({ initialProducts }: KalkulatorClientProps) {
-  const [products, setProducts] = useState<Product[]>(
-    initialProducts.length > 0 ? initialProducts : DEFAULT_PRESETS
-  );
-  const [activeId, setActiveId] = useState<number>(
-    (initialProducts.length > 0 ? initialProducts[0]?.id : DEFAULT_PRESETS[0]?.id) ?? 1
-  );
+export default function KalkulatorClient({ initialProducts, isDemoMode = false }: KalkulatorClientProps) {
+  const defaultList = isDemoMode
+    ? DEMO_FICTIONAL_PRESETS
+    : initialProducts.length > 0
+      ? initialProducts
+      : DEFAULT_PRESETS;
+
+  const [products, setProducts] = useState<Product[]>(defaultList);
+  const [activeId, setActiveId] = useState<number>(defaultList[0]?.id ?? 1);
   const [activeTab, setActiveTab] = useState<TabId>('hpp');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAIOpen, setIsAIOpen] = useState(false);
@@ -62,6 +150,23 @@ export default function KalkulatorClient({ initialProducts }: KalkulatorClientPr
 
   /* ─── Seed session products on first visit so DEFAULT_PRESETS get real dbIds ─── */
   useEffect(() => {
+    if (isDemoMode) {
+      try {
+        const saved = window.localStorage.getItem(DEMO_LOCAL_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setProducts(parsed);
+            setActiveId(parsed[0].id);
+          }
+        }
+      } catch {
+        // ignore
+      }
+      setSaveStatus('saved');
+      return;
+    }
+
     if (hasSeededRef.current) return;
     hasSeededRef.current = true;
     const controller = new AbortController();
@@ -94,6 +199,19 @@ export default function KalkulatorClient({ initialProducts }: KalkulatorClientPr
 
   /* ─── DB Sync Helpers ─── */
   const syncToDb = useCallback(async (product: Product, action: 'create' | 'update' | 'delete') => {
+    if (isDemoMode) {
+      // Strictly isolated local demo persistence — NEVER calls /api/products or NeonDB
+      try {
+        setProducts((curr) => {
+          window.localStorage.setItem(DEMO_LOCAL_STORAGE_KEY, JSON.stringify(curr));
+          return curr;
+        });
+      } catch {
+        // ignore
+      }
+      return product.id;
+    }
+
     if (action === 'create') {
       const res = await fetch('/api/products', {
         method: 'POST',
@@ -248,6 +366,18 @@ export default function KalkulatorClient({ initialProducts }: KalkulatorClientPr
   const handleResetToDefaults = useCallback(async () => {
     setIsResetting(true);
     setSaveStatus('saving');
+    if (isDemoMode) {
+      try {
+        window.localStorage.removeItem(DEMO_LOCAL_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+      setProducts(DEMO_FICTIONAL_PRESETS);
+      setActiveId(DEMO_FICTIONAL_PRESETS[0].id);
+      setSaveStatus('saved');
+      setIsResetting(false);
+      return;
+    }
     try {
       for (const p of products) {
         try {
@@ -356,6 +486,28 @@ export default function KalkulatorClient({ initialProducts }: KalkulatorClientPr
       />
 
       {/* Main Workspace — Flush 2-column grid starting directly below Header */}
+      {isDemoMode && (
+        <div className="bg-emerald-950 text-emerald-50 border-b border-emerald-800/70 px-4 py-2 text-xs no-print">
+          <div className="max-w-[1380px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-semibold">
+                Mode Simulasi MarginLab (Data Resep Fiktif · Built by Strata Labs)
+              </span>
+              <span className="hidden md:inline text-emerald-200/80">
+                — Seluruh angka & perubahan resep tersimpan lokal di browser Anda.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetToDefaults}
+              className="px-2.5 py-1 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/70 font-semibold text-[11px] transition-colors cursor-pointer"
+            >
+              Reset Resep Demo
+            </button>
+          </div>
+        </div>
+      )}
       <main className="flex-1 w-full max-w-[1380px] mx-auto px-4 md:px-6 pt-5 pb-24 lg:pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Workspace Column (8 cols): Context Bar + Stepper Tabs + Active Module */}

@@ -12,19 +12,28 @@ export const metadata: Metadata = {
     'Platform kalkulasi HPP Murni, Pricing Toko Offline, Reverse-Margin Online, Proteksi Promo, dan AI Financial Advisor berstandar SAK EMKM untuk bisnis F&B Indonesia.',
 };
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ demo?: string }>;
+}) {
+  const params = await searchParams;
+  const isDemoMode = params?.demo === 'true' || params?.demo === '1';
+
   let initialProducts: Product[] = [];
 
-  try {
-    await initDB();
-    const cookieStore = await cookies();
-    const session = cookieStore.get('umkm_session')?.value;
-    if (session) {
-      initialProducts = await getProductsBySession(session);
+  if (!isDemoMode) {
+    try {
+      await initDB();
+      const cookieStore = await cookies();
+      const session = cookieStore.get('umkm_session')?.value;
+      if (session) {
+        initialProducts = await getProductsBySession(session);
+      }
+    } catch (e) {
+      console.warn('[Home] DB not ready:', e);
     }
-  } catch (e) {
-    console.warn('[Home] DB not ready:', e);
   }
 
-  return <KalkulatorClient initialProducts={initialProducts} />;
+  return <KalkulatorClient initialProducts={initialProducts} isDemoMode={isDemoMode} />;
 }
